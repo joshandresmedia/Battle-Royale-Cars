@@ -1,0 +1,168 @@
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{
+    display:block;
+    /* Phosphor-screen color treatment: slight green-yellow warmth + contrast boost */
+    filter: contrast(1.08) saturate(0.82) sepia(0.08) brightness(1.06);
+  }
+
+  /* ── CRT / 80s Arcade screen effect ──────────────────────── */
+  #crtOverlay{
+    position:fixed;inset:0;pointer-events:none;z-index:1100;
+    /* Fine horizontal scanlines every 4px */
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0,0,0,0.16) 2px,
+        rgba(0,0,0,0.16) 4px
+      );
+    mix-blend-mode:multiply;
+  }
+  /* Vignette — heavy dark corners like a CRT bezel */
+  #crtOverlay::before{
+    content:'';
+    position:absolute;inset:0;
+    background:radial-gradient(
+      ellipse 78% 72% at 50% 50%,
+      transparent 52%,
+      rgba(0,0,0,0.38) 75%,
+      rgba(0,0,0,0.70) 100%
+    );
+    pointer-events:none;
+  }
+  /* Rolling electron-beam sweep + phosphor flicker */
+  #crtOverlay::after{
+    content:'';
+    position:absolute;
+    left:0;right:0;
+    height:200%;
+    top:-100%;
+    background:linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(255,255,220,0.015) 48%,
+      rgba(255,255,220,0.035) 50%,
+      rgba(255,255,220,0.015) 52%,
+      transparent 100%
+    );
+    pointer-events:none;
+    animation:crtRoll 7s linear infinite, crtFlicker 0.12s infinite;
+  }
+  @keyframes crtRoll{
+    from { transform:translateY(0%);  }
+    to   { transform:translateY(100%); }
+  }
+  @keyframes crtFlicker{
+    0%  {opacity:1}
+    7%  {opacity:0.96}
+    14% {opacity:1}
+    28% {opacity:0.98}
+    43% {opacity:1}
+    57% {opacity:0.95}
+    71% {opacity:1}
+    85% {opacity:0.97}
+    100%{opacity:1}
+  }
+
+  /* Input blinking cursor — terminal block style */
+  #playerNameInput{
+    caret-color:#4af;
+    animation: inputBorderBlink 1s step-end infinite;
+  }
+  #playerNameInput:focus{
+    box-shadow:0 0 14px rgba(74,170,255,0.65), inset 0 0 6px rgba(74,170,255,0.12);
+  }
+  @keyframes inputBorderBlink{
+    0%,49%  { border-color:#4a9eff; }
+    50%,100%{ border-color:#88ddff; box-shadow:0 0 14px rgba(100,200,255,0.85); }
+  }
+  #ui{position:fixed;left:12px;top:12px;color:#fff;font:12px/1.35 system-ui;
+      background:rgba(0,0,0,.35);padding:6px 8px;border-radius:6px;white-space:pre;
+      display:none}
+  /* Keep UI above the WebGL canvas */
+  #ui,#hud,#minimap,#debugStatus,#scoreBoard,#gameMenu,#domeTimer,#topWarning{z-index:1200;}
+  #hud{position:fixed;left:12px;bottom:12px;color:#fff;font:12px/1.35 system-ui}
+  #hpbar{width:260px;height:12px;background:#333;border-radius:8px;overflow:hidden;margin-top:4px;box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+  #hpfill{height:100%;background:#37e36f;transition:width .08s}
+  #lives{margin-top:6px}
+  #note{position:fixed;right:12px;top:12px;color:#fff;font:12px/1.35 system-ui;
+        background:rgba(0,0,0,.35);padding:6px 8px;border-radius:6px}
+  
+  /* Game Menu System */
+  #gameMenu{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);
+           display:flex;align-items:center;justify-content:center;z-index:1500;
+           font-family:system-ui;color:#fff;text-align:center}
+  #menuContent{max-width:500px;padding:40px;background:rgba(20,30,50,0.95);border-radius:12px;
+              border:2px solid #4a9eff;box-shadow:0 0 30px rgba(74,158,255,0.3)}
+  #menuContent h1{color:#4a9eff;font-size:3em;margin:0 0 20px 0;text-shadow:0 0 20px #4a9eff}
+  #menuContent p{font-size:1.1em;margin:15px 0;line-height:1.5}
+  .menu-btn{background:linear-gradient(45deg,#4a9eff,#7bb3ff);border:none;color:#fff;
+           padding:15px 30px;font-size:1.2em;border-radius:8px;cursor:pointer;margin:10px;
+           transition:all 0.3s;text-transform:uppercase;font-weight:bold}
+  .menu-btn:hover{background:linear-gradient(45deg,#7bb3ff,#9cc7ff);transform:translateY(-2px);
+                 box-shadow:0 5px 15px rgba(74,158,255,0.4)}
+  #scoreBoard{position:fixed;right:12px;bottom:126px;color:#fff;font:14px/1.4 system-ui;
+             background:rgba(0,0,0,.4);padding:8px 12px;border-radius:8px}
+  .score-item{margin:3px 0}
+  
+  /* Media Player */
+  #mediaPlayer{position:fixed;right:12px;bottom:12px;width:200px;background:rgba(0,0,0,0.75);
+              border:1px solid #4a9eff;border-radius:8px;padding:8px 10px;
+              font-family:system-ui;color:#fff;z-index:1600;backdrop-filter:blur(4px)}
+  #mediaTrackName{font-size:11px;color:#9cc7ff;white-space:nowrap;overflow:hidden;
+                  text-overflow:ellipsis;margin-bottom:6px;font-style:italic}
+  #mediaControls{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+  .media-btn{background:rgba(74,158,255,0.2);border:1px solid #4a9eff;color:#fff;
+             border-radius:5px;width:34px;height:28px;cursor:pointer;font-size:13px;
+             display:flex;align-items:center;justify-content:center;
+             transition:background 0.15s}
+  .media-btn:hover{background:rgba(74,158,255,0.5)}
+  #mediaVolumeRow{display:flex;align-items:center;gap:6px}
+  .media-vol-icon{font-size:13px;flex-shrink:0}
+  #mediaVolume{flex:1;accent-color:#4a9eff;cursor:pointer;height:4px}
+
+  /* Minimap */
+  #minimap{position:fixed;top:12px;left:12px;width:150px;height:150px;
+          background:rgba(0,20,40,0.9);border:2px solid #4a9eff;border-radius:50%;
+          overflow:hidden}
+  #minimapCanvas{width:100%;height:100%}
+
+  /* NPC floating health bars */
+  .npc-label{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none;white-space:nowrap}
+  .npc-label-name{font:bold 11px/1.2 monospace;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;margin-bottom:2px}
+  .npc-label-bar-bg{width:54px;height:6px;background:rgba(0,0,0,0.6);border-radius:3px;margin:0 auto;border:1px solid rgba(255,255,255,.25)}
+  .npc-label-bar-fill{height:100%;border-radius:3px;background:#3edc6e;transition:width .1s,background .1s}
+
+  /* Color swatches */
+  .color-swatch.selected{border-color:#fff !important;box-shadow:0 0 8px rgba(255,255,255,.5)}
+
+  /* Leaderboard (recent scores) */
+  .lb-wrap{margin:12px 0;background:rgba(0,0,0,0.45);border-radius:6px;padding:8px 14px;border:1px solid rgba(74,158,255,0.3)}
+  .lb-title{font-size:0.72em;color:#5a7fa8;letter-spacing:0.12em;margin-bottom:6px;text-transform:uppercase;text-align:center}
+  .lb-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(74,158,255,0.1);font-size:0.92em}
+  .lb-row:last-child{border-bottom:none}
+  .lb-rank{color:#f1c40f;width:22px;text-align:center;font-weight:bold;flex-shrink:0}
+  .lb-name{flex:1;color:#9cc7ff;font-family:monospace;letter-spacing:0.05em}
+  .lb-score{color:#4aff7a;font-family:monospace;font-weight:bold}
+
+  /* Hit marker */
+  .hit-marker{
+    position:fixed;pointer-events:none;z-index:600;
+    width:28px;height:28px;
+    transform:translate(-50%,-50%);
+    animation:hitMarkerAnim 0.55s ease-out forwards;
+  }
+  .hit-marker::before,.hit-marker::after{
+    content:'';position:absolute;background:#ff3300;
+    border-radius:2px;
+  }
+  /* Horizontal bar */
+  .hit-marker::before{width:10px;height:2px;top:50%;left:0;transform:translateY(-50%);box-shadow:18px 0 0 #ff3300;}
+  /* Vertical bar */
+  .hit-marker::after{width:2px;height:10px;left:50%;top:0;transform:translateX(-50%);box-shadow:0 18px 0 #ff3300;}
+  @keyframes hitMarkerAnim{
+    0%  {opacity:1;transform:translate(-50%,-50%) scale(0.6);}
+    40% {opacity:1;transform:translate(-50%,-50%) scale(1.15);}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.4);}
+  }

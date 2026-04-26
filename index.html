@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>BATTLE ROYALE: CARS — Neon City Smash</title>
+<link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+<div id="gameMenu">
+  <div id="menuContent">
+    <h1>BATTLE ROYALE: CARS</h1>
+    <p>Navigate the neon city grid in this high-speed combat racer!</p>
+    <p><strong>WASD</strong> - Accelerate/Brake • <strong>Mouse</strong> - Steer • <strong>Click/Ctrl</strong> - Fire<br>
+       <strong>Space</strong> - Handbrake • <strong>R</strong> - Reset</p>
+
+    <div id="charSetup" style="margin:18px 0;text-align:left;background:rgba(255,255,255,0.06);padding:16px;border-radius:8px;border:1px solid #4a9eff44">
+      <label style="display:block;margin-bottom:6px;font-size:0.95em;color:#9cc7ff">What shall we call you, driver?</label>
+      <input id="playerNameInput" type="text" maxlength="18" placeholder="Enter callsign..."
+        style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:1.1em;font-family:monospace;
+               background:#0d1a2e;color:#4af;border:2px solid #4a9eff;border-radius:6px;outline:none;
+               margin-bottom:14px;caret-color:#4af;letter-spacing:0.05em" autofocus />
+
+      <label style="display:block;margin-bottom:8px;font-size:0.95em;color:#9cc7ff">CAR COLOR</label>
+      <div id="colorPicker" style="display:flex;gap:10px;justify-content:center">
+        <div class="color-swatch" data-color="0" data-hex="#cc2222"
+          style="width:48px;height:48px;border-radius:8px;background:#cc2222;cursor:pointer;border:3px solid transparent;transition:border-color .2s" title="Red Racer"></div>
+        <div class="color-swatch" data-color="1" data-hex="#2255cc"
+          style="width:48px;height:48px;border-radius:8px;background:#2255cc;cursor:pointer;border:3px solid transparent;transition:border-color .2s" title="Blue Thunder"></div>
+        <div class="color-swatch" data-color="2" data-hex="#228844"
+          style="width:48px;height:48px;border-radius:8px;background:#228844;cursor:pointer;border:3px solid transparent;transition:border-color .2s" title="Green Machine"></div>
+      </div>
+    </div>
+
+    <div id="leaderboardDisplay"></div>
+    <button type="button" class="menu-btn" id="startGameBtn" onclick="startGame()" disabled
+      style="opacity:0.4;cursor:not-allowed">START GAME</button>
+  </div>
+</div>
+
+<!-- CRT screen overlay -->
+<div id="crtOverlay" aria-hidden="true"></div>
+
+<div id="minimap">
+  <canvas id="minimapCanvas" width="150" height="150"></canvas>
+</div>
+
+<div id="topWarning" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(139,0,0,0.9);color:white;padding:15px 25px;border-radius:8px;font-family:monospace;font-size:18px;font-weight:bold;text-align:center;border:3px solid #ff4444;display:none;z-index:1000">
+  ❌ RESPAWN CLOSED - No respawns after Circle 3!
+</div>
+
+<div id="countdown" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.8);color:white;padding:40px 60px;border-radius:15px;font-family:monospace;font-size:72px;font-weight:bold;text-align:center;border:4px solid #4a9eff;display:none;z-index:1001">
+  3
+</div>
+
+<div id="domeTimer" style="position:fixed;top:170px;right:20px;background:rgba(0,0,0,0.8);color:white;padding:10px;border-radius:8px;font-family:monospace;font-size:16px;font-weight:bold;text-align:center;border:2px solid #444;display:none">
+  <div id="domePhaseText">Circle 1</div>
+  <div id="domeTimeText" style="font-size:24px;margin:5px 0;">30</div>
+  <div style="font-size:12px;color:#aaa">Next Zone</div>
+</div>
+
+<div id="ui">loading…</div>
+<div id="note"></div>
+<div id="scoreBoard">
+  <div class="score-item">Score: <span id="scoreValue">0</span></div>
+  <div class="score-item">Enemies: <span id="enemiesValue">0</span></div>
+  <div class="score-item">Buildings: <span id="buildingsValue">0</span></div>
+  <div class="score-item">Time: <span id="timeValue">0:00</span></div>
+</div>
+
+<div id="mediaPlayer">
+  <div id="mediaTrackName">♪ 87 Terror Sound Track</div>
+  <div id="mediaControls">
+    <button type="button" class="media-btn" id="mediaBtnStop" title="Stop">&#9632;</button>
+    <button type="button" class="media-btn" id="mediaBtnPlay" title="Play">&#9654;</button>
+    <button type="button" class="media-btn" id="mediaBtnPause" title="Pause">&#9646;&#9646;</button>
+  </div>
+  <div id="mediaVolumeRow">
+    <span class="media-vol-icon">&#128266;</span>
+    <input type="range" id="mediaVolume" min="0" max="1" step="0.01" value="0.45">
+  </div>
+</div>
+<div id="hud">
+  <div id="playerNameHud" style="font-weight:bold;color:#4a9eff;margin-bottom:4px;font-size:13px">PLAYER</div>
+  <div id="hpbar"><div id="hpfill" style="width:100%"></div></div>
+</div>
+
+<!-- NPC health bar overlay (populated by JS) -->
+<div id="npcBars" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:500"></div>
+
+<!-- Three.js: run setup.command to get a local copy; CDN used as default -->
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="./carGenerator.js"></script>
+<script src="./game.js"></script>
+<!-- main game script extracted to game.js -->
+</body>
+</html>
